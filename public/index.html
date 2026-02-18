@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Texas Hold'em Hand Evaluator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+            padding: 40px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 40px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .tab-button {
+            padding: 12px 24px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        
+        .tab-button.active {
+            border-bottom-color: #2a5298;
+            color: #2a5298;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: monospace;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #2a5298;
+            box-shadow: 0 0 5px rgba(42, 82, 152, 0.3);
+        }
+        
+        button {
+            background: #2a5298;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+            width: 100%;
+        }
+        
+        button:hover {
+            background: #1e3c72;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .result {
+            background: #f8f9fa;
+            border-left: 4px solid #2a5298;
+            padding: 20px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        
+        .result h3 {
+            color: #2a5298;
+            margin-bottom: 12px;
+        }
+        
+        .result-item {
+            margin: 8px 0;
+            padding: 8px;
+            background: white;
+            border-radius: 3px;
+        }
+        
+        .result-label {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .result-value {
+            color: #2a5298;
+            font-weight: 500;
+            margin-left: 5px;
+        }
+        
+        .winner {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            font-weight: 600;
+            text-align: center;
+        }
+        
+        .probability-value {
+            font-size: 1.5em;
+            color: #2a5298;
+            font-weight: bold;
+            text-align: center;
+            padding: 20px;
+            background: #f0f7ff;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+        
+        .two-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .two-columns {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .container {
+                padding: 20px;
+            }
+        }
+        
+        .error {
+            color: #dc3545;
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #2a5298;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>♠ Texas Hold'em Evaluator ♥</h1>
+        
+        <div class="tabs">
+            <button class="tab-button active" onclick="switchTab('evaluate')">Evaluate Hand</button>
+            <button class="tab-button" onclick="switchTab('compare')">Compare Hands</button>
+            <button class="tab-button" onclick="switchTab('probability')">Win Probability</button>
+        </div>
+        
+        <!-- Evaluate Tab -->
+        <div id="evaluate" class="tab-content active">
+            <div class="form-group">
+                <label>Hole Cards (2 cards, space-separated, e.g., "HA SK")</label>
+                <input type="text" id="eval-hole" placeholder="HA SK" value="HA DA">
+            </div>
+            <div class="form-group">
+                <label>Community Cards (5 cards, space-separated)</label>
+                <input type="text" id="eval-community" placeholder="HK HQ HJ HT H9" value="CA CK CQ DJ D2">
+            </div>
+            <button onclick="evaluateHand()">Evaluate Best Hand</button>
+            <div id="eval-result"></div>
+        </div>
+        
+        <!-- Compare Tab -->
+        <div id="compare" class="tab-content">
+            <div class="two-columns">
+                <div>
+                    <h3>Hand 1</h3>
+                    <div class="form-group">
+                        <label>Hole Cards</label>
+                        <input type="text" id="cmp-hand1-hole" placeholder="HA SK" value="HA DA">
+                    </div>
+                    <div class="form-group">
+                        <label>Community Cards</label>
+                        <input type="text" id="cmp-hand1-community" placeholder="HK HQ HJ HT H9" value="CA CK CQ DJ D2">
+                    </div>
+                </div>
+                <div>
+                    <h3>Hand 2</h3>
+                    <div class="form-group">
+                        <label>Hole Cards</label>
+                        <input type="text" id="cmp-hand2-hole" placeholder="SK SQ" value="CK CJ">
+                    </div>
+                    <div class="form-group">
+                        <label>Community Cards</label>
+                        <input type="text" id="cmp-hand2-community" placeholder="HK HQ HJ HT H9" value="CA CK CQ DJ D2">
+                    </div>
+                </div>
+            </div>
+            <button onclick="compareHands()" style="margin-top: 20px;">Compare Hands</button>
+            <div id="compare-result"></div>
+        </div>
+        
+       <!-- Probability Tab -->
+        <div id="probability" class="tab-content">
+            <div class="form-group">
+                <label>Your Hole Cards (2 cards)</label>
+                <input type="text" id="prob-hole" placeholder="HA SK" value="HA DA">
+            </div>
+            <div class="form-group">
+                <label>Community Cards (0, 3, 4, or 5 cards, space-separated)</label>
+                <input type="text" id="prob-community" placeholder="CA CK CQ" value="CA CK CQ">
+            </div>
+            <div class="form-group">
+                <label>Number of Players (2-10)</label>
+                <select id="prob-players">
+                    <option>2</option>
+                    <option>3</option>
+                    <option>4</option>
+                    <option>5</option>
+                    <option>6</option>
+                    <option>7</option>
+                    <option>8</option>
+                    <option>9</option>
+                    <option>10</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Monte Carlo Simulations</label>
+                <input type="number" id="prob-simulations" value="1000" min="100" step="100">
+            </div>
+            <button onclick="calculateProbability()">Calculate Probability</button>
+            <div id="probability-result"></div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://localhost:8080/api';
+        
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(el => el.classList.remove('active'));
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        function formatCards(cardString) {
+            return cardString.trim().split(/\s+/).filter(c => c.length > 0);
+        }
+        
+        function displayResult(elementId, data, isError = false) {
+            const element = document.getElementById(elementId);
+            if (isError) {
+                element.innerHTML = `<div class="error">Error: ${data}</div>`;
+            } else {
+                element.innerHTML = data;
+            }
+        }
+        
+        async function evaluateHand() {
+            const holeCards = formatCards(document.getElementById('eval-hole').value);
+            const communityCards = formatCards(document.getElementById('eval-community').value);
+            
+            if (holeCards.length !== 2 || communityCards.length !== 5) {
+                displayResult('eval-result', 'Hole cards must be 2 cards and community cards must be 5 cards', true);
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/evaluate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ hole_cards: holeCards, community_cards: communityCards })
+                });
+                
+                const data = await response.json();
+                if (data.error) {
+                    displayResult('eval-result', data.error, true);
+                } else {
+                    let html = `<div class="result">
+                        <h3>Best Hand: ${data.name}</h3>
+                        <div class="result-item">
+                            <span class="result-label">Cards:</span>
+                            <span class="result-value">${data.cards.join(' ')}</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Rank:</span>
+                            <span class="result-value">${data.rank}/8</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Score:</span>
+                            <span class="result-value">${data.score}</span>
+                        </div>
+                    </div>`;
+                    displayResult('eval-result', html);
+                }
+            } catch (error) {
+                displayResult('eval-result', 'Connection error: ' + error.message, true);
+            }
+        }
+        
+        async function compareHands() {
+            const hand1Hole = formatCards(document.getElementById('cmp-hand1-hole').value);
+            const hand1Community = formatCards(document.getElementById('cmp-hand1-community').value);
+            const hand2Hole = formatCards(document.getElementById('cmp-hand2-hole').value);
+            const hand2Community = formatCards(document.getElementById('cmp-hand2-community').value);
+            
+            if (hand1Hole.length !== 2 || hand1Community.length !== 5 ||
+                hand2Hole.length !== 2 || hand2Community.length !== 5) {
+                displayResult('compare-result', 'Each hand must have 2 hole cards and 5 community cards', true);
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/compare`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        hand1: { hole_cards: hand1Hole, community_cards: hand1Community },
+                        hand2: { hole_cards: hand2Hole, community_cards: hand2Community }
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.error) {
+                    displayResult('compare-result', data.error, true);
+                } else {
+                    let html = `<div class="result">
+                        <h3>Hand 1</h3>
+                        <div class="result-item">
+                            <span class="result-label">Type:</span>
+                            <span class="result-value">${data.hand1.name}</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Cards:</span>
+                            <span class="result-value">${data.hand1.cards.join(' ')}</span>
+                        </div>
+                        <h3 style="margin-top: 20px;">Hand 2</h3>
+                        <div class="result-item">
+                            <span class="result-label">Type:</span>
+                            <span class="result-value">${data.hand2.name}</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Cards:</span>
+                            <span class="result-value">${data.hand2.cards.join(' ')}</span>
+                        </div>`;
+                    
+                    if (data.winner === 0) {
+                        html += `<div class="winner">Tie!</div>`;
+                    } else {
+                        html += `<div class="winner">${data.winner_name} Wins!</div>`;
+                    }
+                    
+                    html += `</div>`;
+                    displayResult('compare-result', html);
+                }
+            } catch (error) {
+                displayResult('compare-result', 'Connection error: ' + error.message, true);
+            }
+        }
+        
+        async function calculateProbability() {
+            const holeCards = formatCards(document.getElementById('prob-hole').value);
+            const communityCards = formatCards(document.getElementById('prob-community').value);
+            const numPlayers = parseInt(document.getElementById('prob-players').value);
+            const simulations = parseInt(document.getElementById('prob-simulations').value);
+            
+            if (holeCards.length !== 2) {
+                displayResult('probability-result', 'Must provide exactly 2 hole cards', true);
+                return;
+            }
+            
+            if (![0, 3, 4, 5].includes(communityCards.length)) {
+                displayResult('probability-result', 'Must provide 0, 3, 4, or 5 community cards', true);
+                return;
+            }
+            
+            try {
+                displayResult('probability-result', '<div class="loading">Calculating... (may take a moment)</div>');
+                const response = await fetch(`${API_BASE}/probability`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        hole_cards: holeCards,
+                        community_cards: communityCards,
+                        num_players: numPlayers,
+                        simulations: simulations
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.error) {
+                    displayResult('probability-result', data.error, true);
+                } else {
+                    const percentage = (data.probability * 100).toFixed(2);
+                    let html = `<div class="result">
+                        <h3>Win Probability</h3>
+                        <div class="probability-value">${percentage}%</div>
+                        <div class="result-item">
+                            <span class="result-label">Simulations:</span>
+                            <span class="result-value">${data.simulations}</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Number of Players:</span>
+                            <span class="result-value">${numPlayers}</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Community Cards:</span>
+                            <span class="result-value">${communityCards.length}/5</span>
+                        </div>
+                    </div>`;
+                    displayResult('probability-result', html);
+                }
+            } catch (error) {
+                displayResult('probability-result', 'Connection error: ' + error.message, true);
+            }
+        }
+    </script>
+</body>
+</html>
