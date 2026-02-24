@@ -53,29 +53,29 @@ func CardValue(v byte) int {
 // EvaluateHand evaluates best 5-card hand from 7 cards (2 hole + 5 community)
 func EvaluateHand(holeCards []Card, communityCards []Card) Hand {
 	allCards := append(holeCards, communityCards...)
-	
+
 	// Generate all 5-card combinations from 7 cards
 	best := Hand{Rank: -1, Score: -1}
 	combinations := generateCombinations(allCards, 5)
-	
+
 	for _, combo := range combinations {
 		hand := evaluateFiveCardHand(combo)
 		if hand.Rank > best.Rank || (hand.Rank == best.Rank && hand.Score > best.Score) {
 			best = hand
 		}
 	}
-	
+
 	return best
 }
 
 // evaluateFiveCardHand evaluates a specific 5-card hand
 func evaluateFiveCardHand(cards []Card) Hand {
 	hand := Hand{Cards: cards}
-	
+
 	// Check for flushes
 	if isFlush(cards) {
-		if isStraight(cards) {
-			highCard := getHighCard(cards)
+		if straightHigh, ok := getStraightHighCard(cards); ok {
+			highCard := straightHigh
 			if highCard == 14 { // Ace-high straight flush (Royal flush)
 				hand.Rank = 8
 				hand.Name = "Royal Flush"
@@ -92,18 +92,18 @@ func evaluateFiveCardHand(cards []Card) Hand {
 		hand.Score = getFlushScore(cards)
 		return hand
 	}
-	
+
 	// Check for straights
-	if isStraight(cards) {
+	if straightHigh, ok := getStraightHighCard(cards); ok {
 		hand.Rank = 4
 		hand.Name = "Straight"
-		hand.Score = getHighCard(cards)
+		hand.Score = straightHigh
 		return hand
 	}
-	
+
 	// Check for pairs, three of a kind, four of a kind
 	counts := countValues(cards)
-	
+
 	// Sort by count then by value
 	type kv struct {
 		value int
@@ -119,21 +119,21 @@ func evaluateFiveCardHand(cards []Card) Hand {
 		}
 		return pairs[i].value > pairs[j].value
 	})
-	
+
 	if pairs[0].count == 4 {
 		hand.Rank = 7
 		hand.Name = "Four of a Kind"
 		hand.Score = pairs[0].value*1000 + pairs[1].value
 		return hand
 	}
-	
+
 	if pairs[0].count == 3 && pairs[1].count == 2 {
 		hand.Rank = 6
 		hand.Name = "Full House"
 		hand.Score = pairs[0].value*1000 + pairs[1].value
 		return hand
 	}
-	
+
 	if pairs[0].count == 3 {
 		hand.Rank = 3
 		hand.Name = "Three of a Kind"
@@ -144,7 +144,7 @@ func evaluateFiveCardHand(cards []Card) Hand {
 		hand.Score = score
 		return hand
 	}
-	
+
 	if pairs[0].count == 2 && pairs[1].count == 2 {
 		hand.Rank = 2
 		hand.Name = "Two Pair"
@@ -152,7 +152,7 @@ func evaluateFiveCardHand(cards []Card) Hand {
 		hand.Score = score*100 + pairs[2].value
 		return hand
 	}
-	
+
 	if pairs[0].count == 2 {
 		hand.Rank = 1
 		hand.Name = "Pair"
@@ -163,7 +163,7 @@ func evaluateFiveCardHand(cards []Card) Hand {
 		hand.Score = score
 		return hand
 	}
-	
+
 	hand.Rank = 0
 	hand.Name = "High Card"
 	hand.Score = getHighCardScore(cards)
@@ -182,27 +182,38 @@ func isFlush(cards []Card) bool {
 }
 
 func isStraight(cards []Card) bool {
+	_, ok := getStraightHighCard(cards)
+	return ok
+}
+
+func getStraightHighCard(cards []Card) (int, bool) {
 	values := make([]int, len(cards))
 	for i, c := range cards {
 		values[i] = CardValue(c.Value)
 	}
 	sort.Ints(values)
-	
+
 	if len(values) != 5 {
-		return false
+		return 0, false
 	}
-	
+
+	for i := 1; i < len(values); i++ {
+		if values[i] == values[i-1] {
+			return 0, false
+		}
+	}
+
 	// Check for regular straight
 	if values[4]-values[0] == 4 {
-		return true
+		return values[4], true
 	}
-	
+
 	// Check for A-2-3-4-5 (wheel)
 	if values[0] == 2 && values[1] == 3 && values[2] == 4 && values[3] == 5 && values[4] == 14 {
-		return true
+		return 5, true
 	}
-	
-	return false
+
+	return 0, false
 }
 
 func getHighCard(cards []Card) int {
@@ -262,20 +273,20 @@ func generateCombinations(cards []Card, n int) [][]Card {
 		// Not enough cards left
 		return [][]Card{}
 	}
-	
+
 	var result [][]Card
-	
+
 	// Include current card
 	rest := generateCombinations(cards[1:], n-1)
 	for _, combo := range rest {
 		newCombo := append([]Card{cards[0]}, combo...)
 		result = append(result, newCombo)
 	}
-	
+
 	// Exclude current card
 	rest = generateCombinations(cards[1:], n)
 	result = append(result, rest...)
-	
+
 	return result
 }
 
@@ -287,7 +298,7 @@ func CompareHands(hand1, hand2 Hand) (int, string) {
 	if hand2.Rank > hand1.Rank {
 		return 2, ""
 	}
-	
+
 	// Same rank, compare scores
 	if hand1.Score > hand2.Score {
 		return 1, ""
@@ -295,7 +306,7 @@ func CompareHands(hand1, hand2 Hand) (int, string) {
 	if hand2.Score > hand1.Score {
 		return 2, ""
 	}
-	
+
 	return 0, "Tie"
 }
 

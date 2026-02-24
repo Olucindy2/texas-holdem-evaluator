@@ -224,6 +224,51 @@ PASS
 3. **Read the docs**: See [README.md](README.md) for detailed documentation
 4. **Deploy**: Build for production with `go build -ldflags="-s -w"`
 
+## Deploy to Google Cloud Run (Public URL)
+
+This project uses **Go + REST** and serves the homepage from the same backend, so one Cloud Run URL works for both UI and API.
+
+### 1. Prerequisites
+- Install and login to Google Cloud CLI (`gcloud auth login`)
+- Select your project:
+
+```bash
+gcloud config set project YOUR_PROJECT_ID
+```
+
+### 2. Enable required services (one-time)
+
+```bash
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
+```
+
+### 3. Build and deploy from source
+
+```bash
+gcloud run deploy texas-holdem-evaluator \
+  --source . \
+  --region us-central1 \
+  --allow-unauthenticated
+```
+
+### 4. Get the public URL to share
+
+```bash
+gcloud run services describe texas-holdem-evaluator \
+  --region us-central1 \
+  --format='value(status.url)'
+```
+
+Open that URL in a browser. Your professor will see the homepage, and all hand-evaluation/hand-comparison calls will work via the same domain.
+
+### 5. Run tests before sharing URL
+
+```bash
+go test -v
+```
+
+This includes spreadsheet-driven regression tests from `Texas HoldEm Hand comparison test cases.xlsx`.
+
 ## Example Use Cases
 
 ### Real-time Hand Analysis

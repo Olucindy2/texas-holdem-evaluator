@@ -1,0 +1,7 @@
+.git
+.gitignore
+flutter_app
+texas-holdem-evaluator.exe
+*.md
+*.xlsx
+inspect_excel*.go
