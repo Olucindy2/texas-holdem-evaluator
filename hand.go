@@ -25,9 +25,14 @@ func ParseCard(s string) (Card, error) {
 	if len(s) != 2 {
 		return Card{}, fmt.Errorf("invalid card format: %s", s)
 	}
+	suit := toUpperByte(s[0])
+	value := toUpperByte(s[1])
+	if !isValidSuit(suit) || !isValidValue(value) {
+		return Card{}, fmt.Errorf("invalid card value: %s", s)
+	}
 	return Card{
-		Suit:  s[0],
-		Value: s[1],
+		Suit:  suit,
+		Value: value,
 	}, nil
 }
 
@@ -258,6 +263,31 @@ func countValues(cards []Card) map[int]int {
 		counts[val]++
 	}
 	return counts
+}
+
+func toUpperByte(b byte) byte {
+	if b >= 'a' && b <= 'z' {
+		return b - ('a' - 'A')
+	}
+	return b
+}
+
+func isValidSuit(suit byte) bool {
+	switch suit {
+	case 'H', 'D', 'C', 'S':
+		return true
+	default:
+		return false
+	}
+}
+
+func isValidValue(value byte) bool {
+	switch value {
+	case '2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A':
+		return true
+	default:
+		return false
+	}
 }
 
 func generateCombinations(cards []Card, n int) [][]Card {
